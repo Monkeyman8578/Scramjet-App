@@ -62,3 +62,9 @@ form.addEventListener("submit", async (event) => {
 	document.body.appendChild(frame.frame);
 	frame.go(url);
 });
+// Open an address sent from a link, like .../#example.com
+const startAddress = decodeURIComponent(location.hash.slice(1));
+if (startAddress) {
+  document.getElementById("sj-address").value = startAddress;
+  document.getElementById("sj-form").requestSubmit();
+}
