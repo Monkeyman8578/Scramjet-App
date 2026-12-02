@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Den</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, calm, like looking up on a clear night
+   IDEA: an observatory photo plate: one real spiral galaxy, a dark sky, nothing shouting
+   PICTURE: a canvas-rendered spiral galaxy with warm core, blue arms and true-colour stars
+   COLOUR and TYPE: near-black sky, starlight white, faint blue and warm tints; Hanken Grotesk light/medium
+   LAYOUT: thin top bar with tabs, each tab opens straight onto its working thing */
+:root{color-scheme:dark;--bg:#030409;--panel:rgba(12,14,22,.66);--ink:#e9ecf2;--mute:#9aa1b2;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.22);--field:rgba(255,255,255,.04)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.55 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-block:14px;background:rgba(3,4,9,.5);backdrop-filter:blur(6px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.logo{font:500 20px/1 'Hanken Grotesk',sans-serif;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+.logo svg{flex:none}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{font:500 15px 'Hanken Grotesk',sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:transparent;color:var(--mute);cursor:pointer}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{color:var(--ink);background:rgba(255,255,255,.08)}
+h1{font:300 44px/1.05 'Hanken Grotesk',sans-serif;margin:8px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h2{font:500 18px/1.2 'Hanken Grotesk',sans-serif;margin:28px 0 10px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:62ch}
+.note{color:var(--mute);font-size:13px}
+button,input,select{font:inherit;font-size:16px}
+:focus-visible{outline:2px solid #cfe0ff;outline-offset:2px}
+input,select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input:hover,select:hover{border-color:var(--line2)}
+input::placeholder{color:#6f7688}
+select option{background:#10121a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--ink);color:#05060b;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);font-weight:500}
+.btn.ghost:hover{background:rgba(255,255,255,.06)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>input{flex:1 1 200px}
+[hidden]{display:none!important}
+.hbtn{font:500 15px 'Hanken Grotesk',sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+.hbtn:hover{background:rgba(255,255,255,.06)}
+header nav{margin-left:auto}
+dialog{width:min(560px,calc(100vw - 32px));background:#0c0e17;color:var(--ink);border:1px solid var(--line2);border-radius:14px;padding:24px;position:relative}
+dialog::backdrop{background:rgba(3,4,9,.7);backdrop-filter:blur(3px)}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);resize:vertical;word-break:break-all}
+.bkx{position:absolute;top:10px;right:10px}
+.tape,.bar,.pick button,.links li,.bm a,.cab{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line)}
+/* watch */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:#05060b;border-color:var(--ink)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.tape{border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.lab{padding:18px 16px 6px;display:grid;gap:4px;position:relative}
+.lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);margin-bottom:8px}
+.lab b{font:500 19px/1.25 'Hanken Grotesk',sans-serif;overflow-wrap:anywhere}
+.lab small{font-size:13px;color:var(--mute)}
+.tb{padding:10px 16px 16px;display:grid;gap:10px}
+.tb select{min-height:38px;width:100%}
+.ep{display:flex;align-items:center;gap:6px;font-size:15px}
+.ep span{flex:1;font-variant-numeric:tabular-nums;color:var(--mute)}
+.ep button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.ep button:hover{border-color:var(--line2)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.empty{padding:40px 20px;text-align:center;border:1px dashed var(--line2);border-radius:12px;color:var(--mute)}
+/* play */
+.arcade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;align-items:start}
+.cab{border-radius:16px;padding:18px}
+.marq{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;font-weight:500}
+.marq span{color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.marq span b{color:var(--ink);font-weight:500}
+.scr{position:relative;max-width:460px;margin:0 auto;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line2)}
+.scr canvas{width:100%;height:100%;display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(3,4,9,.78);text-align:center;padding:20px}
+.ov[hidden]{display:none}
+.ov b{font:300 30px/1.1 'Hanken Grotesk',sans-serif}
+.ov div{color:var(--mute)}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;margin-top:14px}
+.pad button{border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-size:18px;cursor:pointer;touch-action:manipulation}
+.pad button:active{background:rgba(255,255,255,.16)}
+.pick{display:grid;gap:8px}
+.pick button{text-align:left;padding:14px 16px;border-radius:12px;color:var(--ink);cursor:pointer;display:grid;gap:2px}
+.pick button:hover{border-color:var(--line2)}
+.pick button[aria-pressed=true]{border-color:rgba(255,255,255,.55)}
+.pick b{font-weight:500}.pick small{color:var(--mute);font-size:14px}
+.links{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.links li{display:flex;gap:8px;align-items:center;border-radius:10px;padding:4px 4px 4px 14px}
+.links a{flex:1;color:var(--ink);overflow-wrap:anywhere;text-decoration:none;min-height:36px;display:flex;align-items:center}
+.links a:hover{text-decoration:underline}
+.x{width:36px;height:36px;border-radius:8px;border:0;background:transparent;color:var(--mute);cursor:pointer;font-size:20px;flex:none}
+.x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+/* browse */
+.bar{display:flex;gap:8px;border-radius:12px;padding:6px 6px 6px 16px;flex-wrap:wrap;border-color:var(--line2)}
+.bar input{flex:1 1 220px;border:0;background:transparent;font-size:18px}
+.view{margin-top:14px;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#000}
+.vbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 14px;background:var(--panel)}
+#vt{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.view iframe{display:block;width:100%;height:max(440px,calc(100vh - 230px));border:0;background:#fff}
+#gframe{background:#000}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px}
+.gc{display:grid;gap:8px;text-align:left;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;color:var(--ink);background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.gc:hover{border-color:var(--line2)}
+.gc img,.gc .ph{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:radial-gradient(circle at 70% 30%,rgba(202,215,255,.25),transparent 60%),#0a0c16}
+.gc b{font-weight:500;padding:0 14px 14px;overflow-wrap:anywhere}
+.bm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.bm li{list-style:none;position:relative}
+.bm a{display:grid;gap:10px;padding:16px;border-radius:12px;color:var(--ink);text-decoration:none;min-height:100px}
+.bm a:hover{border-color:var(--line2)}
+.bm i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:500 15px 'Hanken Grotesk',sans-serif;font-style:normal;color:#05060b;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
+.bm b{font-weight:500}
+.bm .x{position:absolute;top:6px;right:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#10121a;border:1px solid var(--line2);color:var(--ink);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9}
+.toast[hidden]{display:none}
+.toast button{background:var(--ink);color:#05060b;border:0;border-radius:6px;min-height:36px;padding:0 14px;font-weight:600;cursor:pointer}
+@media(max-width:780px){.arcade{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:34px}nav button{padding:0 12px}}
+</style></head><body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="band"><div class="wrap">
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><radialGradient id="gc"><stop offset="0" stop-color="#fff6e6"/><stop offset=".35" stop-color="#ffe2b8" stop-opacity=".7"/><stop offset="1" stop-color="#9bb0ff" stop-opacity="0"/></radialGradient></defs><g transform="rotate(-25 15 15)"><ellipse cx="15" cy="15" rx="14" ry="5.5" fill="url(#gc)"/><circle cx="15" cy="15" r="2.4" fill="#fff8ee"/></g></svg>The Den</div>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" id="t-watch" data-tab="watch">Watch</button>
+    <button role="tab" id="t-play" data-tab="play">Play</button>
+    <button role="tab" id="t-browse" data-tab="browse">Browse</button>
+  </nav>
+  <button class="hbtn" id="bkopen" aria-haspopup="dialog">Backup</button>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section id="watch" role="tabpanel" aria-labelledby="t-watch">
+  <h1>Watchlist</h1>
+  <p class="sub">Track what you're watching. "Where to watch" looks the title up on JustWatch so you can see which service has it.</p>
+  <form id="wf" class="row" autocomplete="off">
+    <input id="wt" placeholder="Show or movie title" required aria-label="Title">
+    <select id="wk" aria-label="Type"><option>Show</option><option>Movie</option></select>
+    <select id="ws" aria-label="Status"><option value="watching">Watching</option><option value="want">Want to watch</option><option value="done">Finished</option></select>
+    <input id="wl" placeholder="Your own link (optional)" aria-label="Link">
+    <button class="btn" id="wsub">Add</button>
+    <button class="btn ghost" type="button" id="wcancel" hidden>Cancel</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div class="row" style="margin-bottom:16px"><input id="wq" type="search" placeholder="Search your shelf" aria-label="Search shelf"></div>
+  <div class="shelf" id="shelf"></div>
+  <p class="note" id="samp">Sample titles to start you off. Edit or delete any of them.</p>
+</section>
+
+<section id="play" role="tabpanel" aria-labelledby="t-play" hidden>
+  <h1>Arcade</h1>
+  <p class="sub">Three built-in games that run right here. Arrow keys or WASD, swipe on a phone, or use the pad.</p>
+  <div class="arcade">
+    <div class="cab">
+      <div class="marq"><div id="gname">Snake</div><span>Score <b id="score">0</b> · Best <b id="best">0</b></span></div>
+      <div class="scr"><canvas id="cv" width="400" height="400" aria-label="Game screen"></canvas>
+        <div class="ov" id="ov"><b id="ovt">Snake</b><div id="ovs">Eat the dots. Don't hit yourself.</div><button class="btn" id="go">Start</button></div>
+      </div>
+      <div class="pad" aria-label="Controls">
+        <span></span><button data-k="ArrowUp" aria-label="Up">▲</button><span></span>
+        <button data-k="ArrowLeft" aria-label="Left">◀</button><button data-k="ArrowDown" aria-label="Down">▼</button><button data-k="ArrowRight" aria-label="Right">▶</button>
+      </div>
+    </div>
+    <div>
+      <div class="pick" id="pick"></div>
+      <h2>Your game links</h2>
+      <p class="note" style="margin-top:-4px">Save browser games you find. They open in a new tab.</p>
+      <form id="gf" class="row" autocomplete="off" style="margin-bottom:10px">
+        <input id="gn" placeholder="Name" required aria-label="Game name" style="flex:1 1 110px">
+        <input id="gu" placeholder="Web address" required aria-label="Game address" style="flex:1 1 150px">
+        <button class="btn small">Save</button>
+      </form>
+      <ul class="links" id="glinks"></ul>
+    </div>
+  </div>
+  <h2>Your games</h2>
+  <p class="note" style="margin-top:-4px">Games in the games folder on your server show up here. You can also play a single .html game file from your computer.</p>
+  <div class="row" style="margin-bottom:12px"><label class="btn ghost" for="gfile" tabindex="0">Play an .html file</label><input type="file" id="gfile" accept=".html,.htm" hidden></div>
+  <div class="gg" id="mygames"></div>
+  <div class="view" id="gview" hidden><div class="vbar"><span id="gvt"></span><span class="row"><button class="btn small ghost" id="gfull">Full screen</button><button class="btn small ghost" id="gclose">Close</button></span></div><iframe id="gframe" title="Game" allow="fullscreen; autoplay; gamepad; pointer-lock" allowfullscreen></iframe></div>
+</section>
+
+<section id="browse" role="tabpanel" aria-labelledby="t-browse" hidden>
+  <h1>Browse</h1>
+  <p class="sub">Type an address or a search and hit Enter. It opens right here through your proxy. Bookmarks open here too. If the proxy has been asleep, the first load can take up to a minute.</p>
+  <form id="bf" class="bar" autocomplete="off">
+    <input id="addr" placeholder="Web address or search" aria-label="Web address or search">
+    <button class="btn" id="gobtn">Go</button>
+    <a class="btn ghost" id="open" href="https://duckduckgo.com/" target="_blank" rel="noopener">New tab ↗</a>
+  </form>
+  <div class="view" id="view" hidden><div class="vbar"><span id="vt"></span><span class="row"><a class="btn small ghost" id="vnew" href="https://scramjet-app-e7t3.onrender.com/" target="_blank" rel="noopener">Pop out ↗</a><button class="btn small ghost" id="vclose">Close</button></span></div><iframe id="vf" title="Proxy browser"></iframe></div>
+  <h2>Bookmarks</h2>
+  <form id="kf" class="row" autocomplete="off" style="margin-bottom:14px">
+    <input id="kn" placeholder="Name" required aria-label="Bookmark name" style="flex:1 1 140px">
+    <input id="ku" placeholder="Web address" required aria-label="Bookmark address">
+    <button class="btn small">Add bookmark</button>
+  </form>
+  <ul class="bm" id="bm" style="padding:0;margin:0"></ul>
+</section>
+
+</div></main>
+<dialog id="bk" aria-labelledby="bkh">
+  <h2 id="bkh" style="margin-top:0">Backup code</h2>
+  <p class="note" style="margin-top:-4px">Your watchlist, bookmarks, game links and best scores. Copy this code, then paste it into The Den on another device.</p>
+  <textarea id="bkout" readonly rows="4" aria-label="Your backup code"></textarea>
+  <div class="row" style="margin:10px 0 22px"><button class="btn" id="bkcopy">Copy code</button><span class="note" id="bkmsg"></span></div>
+  <h2>Restore on this device</h2>
+  <p class="note" style="margin-top:-4px">Paste a code from another device. This replaces what's saved here.</p>
+  <textarea id="bkin" rows="4" placeholder="Paste a backup code" aria-label="Backup code to restore"></textarea>
+  <div class="row" style="margin-top:10px"><button class="btn" id="bkload">Restore</button><span class="note" id="bkerr"></span></div>
+  <button class="x bkx" id="bkclose" aria-label="Close">×</button>
+</dialog>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={get(k,d){try{const v=localStorage.getItem('den.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('den.'+k,JSON.stringify(v))}catch(e){}}};
+const COLS=['#9bb0ff','#cad7ff','#fff4ea','#ffd2a1','#ffb06b','#f2a6c0','#a8c8e8'];
+const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
+const toUrl=v=>{v=v.trim();if(!v)return '';if(/^https?:\/\//i.test(v))return v;if(/^[^\s]+\.[a-z]{2,}(\/.*)?$/i.test(v))return 'https://'+v;return 'https://duckduckgo.com/?q='+encodeURIComponent(v)};
+const safe=u=>/^https?:\/\//i.test(u)?u:'';
+
+/* tabs */
+const TABS=['watch','play','browse'];
+function show(t){if(!TABS.includes(t))t='watch';TABS.forEach(x=>{$('#'+x).hidden=x!==t;$('#t-'+x).setAttribute('aria-selected',x===t)});if(t!=='play')stopGame();S.set('tab',t)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.tab;show(b.dataset.tab)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* toast */
+let undoFn=null,tt=0;
+function toast(m,fn){$('#tmsg').textContent=m;undoFn=fn;$('#undo').hidden=!fn;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,5000)}
+$('#undo').onclick=()=>{if(undoFn)undoFn();$('#toast').hidden=true};
+
+/* ---------- WATCH ---------- */
+const SAMPLE=[
+ {id:1,t:'Severance',k:'Show',s:'watching',se:2,ep:4,l:''},
+ {id:2,t:'The Bear',k:'Show',s:'want',se:1,ep:1,l:''},
+ {id:3,t:'Dune: Part Two',k:'Movie',s:'done',l:''},
+ {id:4,t:'Arcane',k:'Show',s:'done',se:2,ep:9,l:''},
+ {id:5,t:'Spirited Away',k:'Movie',s:'want',l:''}];
+let items=S.get('items',null),isSample=!items;if(!items)items=SAMPLE.map(o=>({...o}));
+let filt='all',q='',editing=null;
+const ST={watching:'Watching',want:'Want to watch',done:'Finished'};
+const saveW=()=>{isSample=false;S.set('items',items);renderW()};
+function renderW(){
+ const n=k=>items.filter(i=>k==='all'||i.s===k).length;
+ $('#chips').innerHTML=[['all','All'],['watching','Watching'],['want','Want to watch'],['done','Finished']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${l} · ${n(k)}</button>`).join('');
+ const list=items.filter(i=>(filt==='all'||i.s===filt)&&i.t.toLowerCase().includes(q));
+ $('#samp').hidden=!isSample;
+ if(!list.length){$('#shelf').innerHTML=`<div class="empty">${items.length?'Nothing matches that.':'Your shelf is empty. Add a show or movie above.'}</div>`;return}
+ $('#shelf').innerHTML=list.map(i=>{const c=hue(i.t),dk=false,own=safe(i.l);
+  return `<article class="tape" data-id="${i.id}">
+  <div class="lab${dk?' dk':''}" style="--c:${c}"><b>${esc(i.t)}</b><small>${esc(i.k)}</small></div>
+  <div class="tb">
+   <select data-act="status" aria-label="Status for ${esc(i.t)}">${Object.entries(ST).map(([k,l])=>`<option value="${k}"${i.s===k?' selected':''}>${l}</option>`).join('')}</select>
+   ${i.k==='Show'?`<div class="ep"><span>S${i.se||1} · E${i.ep||1}</span><button data-act="em" aria-label="Previous episode">−</button><button data-act="ep" aria-label="Next episode">+</button><button data-act="ns" aria-label="Next season" title="Next season">S+</button></div>`:''}
+   <div class="acts"><a class="btn small" target="_blank" rel="noopener" href="https://www.justwatch.com/us/search?q=${encodeURIComponent(i.t)}">Where to watch ↗</a>${own?`<a class="btn small ghost" target="_blank" rel="noopener" href="${esc(own)}">Open link ↗</a>`:''}<button class="btn small ghost" data-act="edit">Edit</button><button class="btn small ghost" data-act="del">Delete</button></div>
+  </div></article>`}).join('');
+}
+$('#chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderW()}};
+$('#wq').oninput=e=>{q=e.target.value.toLowerCase().trim();renderW()};
+$('#shelf').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const id=+b.closest('.tape').dataset.id,i=items.find(x=>x.id===id);if(!i)return;
+ const a=b.dataset.act;
+ if(a==='ep')i.ep=(i.ep||1)+1;
+ if(a==='em')i.ep=Math.max(1,(i.ep||1)-1);
+ if(a==='ns'){i.se=(i.se||1)+1;i.ep=1}
+ if(a==='del'){const idx=items.indexOf(i);items.splice(idx,1);saveW();toast(`Removed ${i.t}`,()=>{items.splice(idx,0,i);saveW()});return}
+ if(a==='edit'){editing=id;$('#wt').value=i.t;$('#wk').value=i.k;$('#ws').value=i.s;$('#wl').value=i.l||'';$('#wsub').textContent='Save';$('#wcancel').hidden=false;$('#wt').focus();return}
+ saveW()});
+$('#shelf').addEventListener('change',e=>{if(e.target.dataset.act!=='status')return;const i=items.find(x=>x.id===+e.target.closest('.tape').dataset.id);if(i){i.s=e.target.value;saveW()}});
+function resetForm(){editing=null;$('#wf').reset();$('#wsub').textContent='Add';$('#wcancel').hidden=true}
+$('#wcancel').onclick=resetForm;
+$('#wf').onsubmit=e=>{e.preventDefault();const t=$('#wt').value.trim();if(!t)return;const l=$('#wl').value.trim()?toUrl($('#wl').value):'';
+ const d={t,k:$('#wk').value,s:$('#ws').value,l};
+ if(editing){const i=items.find(x=>x.id===editing);if(i)Object.assign(i,d)}else items.unshift({id:Date.now(),se:1,ep:1,...d});
+ resetForm();saveW()};
+
+/* ---------- PLAY ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');
+let game=null,cur='snake',raf=0,timer=0;
+const rand=n=>Math.floor(Math.random()*n);
+const GAMES={
+ snake:{n:'Snake',d:'Eat the dots. Don\'t hit the walls or yourself.',f:snake},
+ g2048:{n:'2048',d:'Slide tiles. Matching numbers merge. Reach 2048.',f:g2048},
+ brick:{n:'Brick Breaker',d:'Move the paddle with mouse, finger or arrows. Clear every brick.',f:brick}};
+const best=S.get('best',{});
+function setScore(n){$('#score').textContent=n}
+function end(sc){if(sc>(best[cur]||0)){best[cur]=sc;S.set('best',best)}$('#best').textContent=best[cur]||0;
+ $('#ovt').textContent='Game over';$('#ovs').textContent=`Score ${sc}`;$('#go').textContent='Play again';$('#ov').hidden=false;game=null}
+function stopGame(){cancelAnimationFrame(raf);clearInterval(timer);game=null}
+function idle(){stopGame();const g=GAMES[cur];$('#gname').textContent=g.n;$('#ovt').textContent=g.n;$('#ovs').textContent=g.d;$('#go').textContent='Start';$('#ov').hidden=false;setScore(0);$('#best').textContent=best[cur]||0;
+ space()}
+function renderPick(){$('#pick').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-g="${k}" aria-pressed="${k===cur}"><b>${g.n}</b><small>${g.d} Best: ${best[k]||0}</small></button>`).join('')}
+$('#pick').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;cur=b.dataset.g;renderPick();idle()};
+$('#go').onclick=()=>{stopGame();$('#ov').hidden=true;setScore(0);game=GAMES[cur].f();cv.focus?.()};
+const norm=k=>k.length===1?k.toLowerCase():k;
+const KEYS={w:'ArrowUp',a:'ArrowLeft',s:'ArrowDown',d:'ArrowRight'};
+addEventListener('keydown',e=>{if($('#play').hidden||!game||/INPUT|SELECT/.test(document.activeElement.tagName))return;const k=KEYS[norm(e.key)]||e.key;if(/^Arrow/.test(k)){e.preventDefault();game.key(k)}});
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(game)game.key(b.dataset.k)}));
+let tx=0,ty=0;
+cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener('touchend',e=>{if(!game||cur==='brick')return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;game.key(Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp'))});
+cv.addEventListener('pointermove',e=>{if(game&&game.point){const r=cv.getBoundingClientRect();game.point((e.clientX-r.left)*400/r.width)}});
+const STARS=Array.from({length:90},()=>[Math.random()*400,Math.random()*400,Math.random()**3*1.2+.3,Math.random()*.5+.15]);
+function space(){cx.fillStyle='#030409';cx.fillRect(0,0,400,400);for(const[x,y,r,a]of STARS){cx.fillStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}}
+const rr=(x,y,w,h,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);cx.fill()};
+
+function snake(){
+ const N=20,C=20;let s=[{x:9,y:10},{x:8,y:10},{x:7,y:10}],d={x:1,y:0},nd=d,sc=0,f=food();
+ function food(){let p;do{p={x:rand(N),y:rand(N)}}while(s.some(q=>q.x===p.x&&q.y===p.y));return p}
+ function draw(){space();cx.shadowColor='#ffd2a1';cx.shadowBlur=10;cx.fillStyle='#ffe6c4';cx.beginPath();cx.arc(f.x*C+10,f.y*C+10,5,0,7);cx.fill();cx.shadowBlur=0;
+  s.forEach((p,i)=>rr(p.x*C+2,p.y*C+2,C-4,C-4,5,i?'rgba(202,215,255,'+Math.max(.35,1-i/s.length)+')':'#f2f5ff'))}
+ function step(){d=nd;const h={x:s[0].x+d.x,y:s[0].y+d.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||s.some(q=>q.x===h.x&&q.y===h.y)){clearInterval(timer);draw();end(sc);return}
+  s.unshift(h);if(h.x===f.x&&h.y===f.y){sc++;setScore(sc);f=food()}else s.pop();draw()}
+ draw();timer=setInterval(step,115);
+ const M={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ return{key(k){const m=M[k];if(m&&!(m[0]===-d.x&&m[1]===-d.y))nd={x:m[0],y:m[1]}}}}
+
+function g2048(){
+ let b=Array(16).fill(0),sc=0;add();add();draw();
+ function add(){const e=[];b.forEach((v,i)=>{if(!v)e.push(i)});if(e.length)b[e[rand(e.length)]]=Math.random()<.9?2:4}
+ function line(idx){const v=idx.map(i=>b[i]).filter(Boolean),o=[];for(let i=0;i<v.length;i++){if(v[i]===v[i+1]){o.push(v[i]*2);sc+=v[i]*2;i++}else o.push(v[i])}while(o.length<4)o.push(0);let ch=false;idx.forEach((i,k)=>{if(b[i]!==o[k])ch=true;b[i]=o[k]});return ch}
+ function can(){if(b.includes(0))return true;for(let i=0;i<16;i++){if(i%4<3&&b[i]===b[i+1])return true;if(i<12&&b[i]===b[i+4])return true}return false}
+ const TC=['rgba(255,255,255,.05)','#2a3350','#34406a','#465a8f','#6f86c2','#9bb0ff','#cad7ff','#f2f4ff','#fff1dc','#ffd9a8','#ffbe7a','#ff9d5c'];
+ function draw(){space();const g=12,w=(400-g*5)/4;
+  b.forEach((v,i)=>{const x=g+(i%4)*(w+g),y=g+Math.floor(i/4)*(w+g),lv=v?Math.min(11,Math.log2(v)):0;rr(x,y,w,w,10,TC[lv]);
+   if(v){cx.fillStyle=lv<5?'#e9ecf2':'#05060b';cx.font=`500 ${v<100?40:v<1000?32:26}px "Hanken Grotesk",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(v,x+w/2,y+w/2+2)}})}
+ const ORD={ArrowLeft:r=>[0,1,2,3].map(c=>r*4+c),ArrowRight:r=>[3,2,1,0].map(c=>r*4+c),ArrowUp:r=>[0,1,2,3].map(c=>c*4+r),ArrowDown:r=>[3,2,1,0].map(c=>c*4+r)};
+ return{key(k){if(!ORD[k])return;let ch=false;for(let r=0;r<4;r++)if(line(ORD[k](r)))ch=true;if(ch){add();setScore(sc)}draw();if(!can())end(sc)}}}
+
+function brick(){
+ const pw=80;let px=160,sc=0,lives=3,lvl=1,ball,br=[];
+ const RC=['#ffbe7a','#ffd9a8','#f2f4ff','#cad7ff','#9bb0ff'];
+ function wall(){br=[];for(let r=0;r<5;r++)for(let c=0;c<8;c++)br.push({x:8+c*48.5,y:44+r*22,w:43,h:16,r,on:1})}
+ function serve(){const sp=3.4+lvl*.4;ball={x:200,y:300,vx:(Math.random()<.5?-1:1)*sp*.7,vy:-sp}}
+ function draw(){space();br.forEach(k=>k.on&&rr(k.x,k.y,k.w,k.h,4,RC[k.r]));
+  rr(px,376,pw,8,4,'#e9ecf2');cx.shadowColor='#fff4ea';cx.shadowBlur=10;cx.fillStyle='#fff8ee';cx.beginPath();cx.arc(ball.x,ball.y,6,0,7);cx.fill();cx.shadowBlur=0;
+  cx.fillStyle='#9aa1b2';cx.font='500 14px "Hanken Grotesk",sans-serif';cx.textAlign='left';cx.textBaseline='top';cx.fillText('Lives '+lives+'   Level '+lvl,10,12)}
+ function loop(){ball.x+=ball.vx;ball.y+=ball.vy;
+  if(ball.x<6){ball.x=6;ball.vx*=-1}if(ball.x>394){ball.x=394;ball.vx*=-1}if(ball.y<6){ball.y=6;ball.vy*=-1}
+  if(ball.vy>0&&ball.y>370&&ball.y<388&&ball.x>px-4&&ball.x<px+pw+4){const sp=Math.hypot(ball.vx,ball.vy),a=((ball.x-(px+pw/2))/(pw/2))*1.05;ball.vx=sp*Math.sin(a);ball.vy=-sp*Math.cos(a)}
+  for(const k of br)if(k.on&&ball.x>k.x-5&&ball.x<k.x+k.w+5&&ball.y>k.y-5&&ball.y<k.y+k.h+5){k.on=0;ball.vy*=-1;sc+=10;setScore(sc);break}
+  if(ball.y>412){lives--;if(lives<=0){draw();end(sc);return}serve()}
+  if(br.every(k=>!k.on)){lvl++;wall();serve()}
+  draw();raf=requestAnimationFrame(loop)}
+ wall();serve();draw();raf=requestAnimationFrame(loop);
+ return{key(k){if(k==='ArrowLeft')px=Math.max(0,px-30);if(k==='ArrowRight')px=Math.min(400-pw,px+30)},point(x){px=Math.min(400-pw,Math.max(0,x-pw/2))}}}
+
+let glinks=S.get('glinks',[{n:'itch.io browser games',u:'https://itch.io/games/platform-web'}]);
+function renderG(){$('#glinks').innerHTML=glinks.length?glinks.map((g,i)=>`<li><a href="${esc(safe(g.u))}" target="_blank" rel="noopener">${esc(g.n)} ↗</a><button class="x" data-i="${i}" aria-label="Remove ${esc(g.n)}">×</button></li>`).join(''):'<li class="note">No saved games yet.</li>'}
+$('#glinks').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,g=glinks.splice(i,1)[0];S.set('glinks',glinks);renderG();toast(`Removed ${g.n}`,()=>{glinks.splice(i,0,g);S.set('glinks',glinks);renderG()})};
+$('#gf').onsubmit=e=>{e.preventDefault();const u=toUrl($('#gu').value);if(!u)return;glinks.push({n:$('#gn').value.trim(),u});S.set('glinks',glinks);$('#gf').reset();renderG()};
+
+/* ---------- BROWSE ---------- */
+$('#addr').oninput=()=>{$('#open').href=toUrl($('#addr').value)||'https://duckduckgo.com/'};
+const BASE=location.protocol==='file:'?'https://scramjet-app-e7t3.onrender.com/':'/';
+function go(v){v=v.trim();if(!v)return;const src=BASE+'?t='+Date.now()+'#'+encodeURIComponent(v);$('#vt').textContent=v;$('#vnew').href=src;$('#vf').src=src;$('#view').hidden=false;$('#view').scrollIntoView({block:'start'})}
+$('#vclose').onclick=()=>{$('#view').hidden=true;$('#vf').src='about:blank'};
+$('#bm').addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();go(a.getAttribute('href'))});
+$('#bf').onsubmit=e=>{e.preventDefault();go($('#addr').value)};
+const BDEF=[{n:'YouTube',u:'https://www.youtube.com'},{n:'Wikipedia',u:'https://www.wikipedia.org'},{n:'JustWatch',u:'https://www.justwatch.com'},{n:'itch.io games',u:'https://itch.io/games/platform-web'},{n:'DuckDuckGo',u:'https://duckduckgo.com'}];
+let bms=S.get('bms',BDEF);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+function renderB(){$('#bm').innerHTML=bms.length?bms.map((b,i)=>`<li><a href="${esc(safe(b.u))}" target="_blank" rel="noopener"><i style="background:${hue(b.n)}">${esc(b.n.charAt(0).toUpperCase())}</i><span><b>${esc(b.n)}</b><br><small class="note">${esc(host(b.u))}</small></span></a><button class="x" data-i="${i}" aria-label="Remove ${esc(b.n)}">×</button></li>`).join(''):'<li class="empty">No bookmarks yet.</li>'}
+$('#bm').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,x=bms.splice(i,1)[0];S.set('bms',bms);renderB();toast(`Removed ${x.n}`,()=>{bms.splice(i,0,x);S.set('bms',bms);renderB()})};
+$('#kf').onsubmit=e=>{e.preventDefault();const u=toUrl($('#ku').value);if(!u)return;bms.push({n:$('#kn').value.trim(),u});S.set('bms',bms);$('#kf').reset();renderB()};
+
+/* galaxy */
+const sky=$('#sky'),sx=sky.getContext('2d');
+const SC=['155,176,255','170,191,255','202,215,255','248,247,255','255,244,234','255,210,161','255,204,111'];
+const gs=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)/2;
+const WARM=[1,.87,.72],MID=[.88,.89,1],BLUE=[.58,.7,1],PINK=[1,.55,.7],DWARM=[1,.88,.75],DMID=[.9,.89,.96],DBLUE=[.66,.74,.95];
+function blur(a,ch,w,h){const t=new Float32Array(a.length);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const l=y*w+Math.max(0,x-1),m=y*w+x,r=y*w+Math.min(w-1,x+1);for(let c=0;c<ch;c++)t[m*ch+c]=(a[l*ch+c]+2*a[m*ch+c]+a[r*ch+c])/4}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=Math.max(0,y-1)*w+x,m=y*w+x,d=Math.min(h-1,y+1)*w+x;for(let c=0;c<ch;c++)a[m*ch+c]=(t[u*ch+c]+2*t[m*ch+c]+t[d*ch+c])/4}}
+function paint(){const dpr=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight;sky.width=W*dpr;sky.height=H*dpr;sx.setTransform(dpr,0,0,dpr,0,0);
+ sx.globalCompositeOperation='source-over';sx.fillStyle='#030409';sx.fillRect(0,0,W,H);
+ for(let n=Math.round(W*H/1500),k=0;k<n;k++){const r=Math.random()**4*1.4+.25;sx.fillStyle=`rgba(${SC[Math.floor(Math.random()**1.6*SC.length)]},${Math.random()*.55+.15})`;sx.beginPath();sx.arc(Math.random()*W,Math.random()*H,r,0,7);sx.fill()}
+ const wide=W>800,cx0=wide?W*.7:W*.55,cy0=wide?H*.5:H*.34,R=Math.min(Math.max(W,H)*.42,wide?W*.44:W*.9),tilt=.45,rot=-.42,cs=Math.cos(rot),sn=Math.sin(rot);
+ const P=(x,y)=>{y*=tilt;return[cx0+x*cs-y*sn,cy0+x*sn+y*cs]};
+ const pts=[],dust=[],N=Math.min(30000,Math.round(R*R/4));
+ const arm=(a,t)=>a*Math.PI+Math.log(t/.05)*1.75;
+ for(let k=0;k<N;k++){const a=k%2,t=.05+.95*Math.random()**1.25,r=t*R+gs()*R*.045,th=arm(a,t)+gs()*(.42-.18*t);const [x,y]=P(r*Math.cos(th),r*Math.sin(th));
+  pts.push([x,y,t<.18?WARM:Math.random()<.03?PINK:t<.38?MID:BLUE,1-t*.5,1])}
+ for(let k=0;k<N*.8;k++){const r=Math.min(R*1.1,-Math.log(1-Math.random()*.99)*R*.22),a=Math.random()*6.283,t=r/R;const [x,y]=P(r*Math.cos(a),r*Math.sin(a));
+  pts.push([x,y,t<.2?DWARM:t<.45?DMID:DBLUE,(1-t*.6)*.75,0])}
+ for(let k=0;k<N*.4;k++){const a=k%2,t=.1+.8*Math.random(),r=t*R*.97,th=arm(a,t)-.2+gs()*.09;dust.push(P(r*Math.cos(th),r*Math.sin(th)))}
+ const layer=(q,gain,passes)=>{const w=Math.ceil(W/q),hh=Math.ceil(H/q),n=w*hh,A=new Float32Array(n*3),D=new Float32Array(n);
+  for(const[x,y,c,wt]of pts){if(x<0||y<0||x>=W||y>=H)continue;const i=((y/q)|0)*w+((x/q)|0);A[i*3]+=c[0]*wt;A[i*3+1]+=c[1]*wt;A[i*3+2]+=c[2]*wt}
+  for(const[x,y]of dust){if(x<0||y<0||x>=W||y>=H)continue;D[((y/q)|0)*w+((x/q)|0)]+=1}
+  for(let p=0;p<passes;p++){blur(A,3,w,hh);blur(D,1,w,hh)}
+  const L=[];for(let i=0;i<n;i+=3){const v=A[i*3]+A[i*3+1]+A[i*3+2];if(v>0)L.push(v)}L.sort((a,b)=>a-b);const pk=L[Math.floor(L.length*.96)]||1;
+  const DL=[];for(let i=0;i<n;i+=3)if(D[i]>0)DL.push(D[i]);DL.sort((a,b)=>a-b);const pd=DL[Math.floor(DL.length*.9)]||1;
+  const img=new ImageData(w,hh),o=img.data,ci=1/cs;
+  for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const i=y*w+x,dx=x*q-cx0,dy=y*q-cy0,u=(dx*cs+dy*sn)/R,v=(-dx*sn+dy*cs)/(R*tilt*1.1),rr=u*u+v*v;
+   const b=pk*(2.2*Math.exp(-rr/.0035)+.6*Math.exp(-rr/.03)+.1*Math.exp(-rr/.2)),att=Math.exp(-D[i]/pd*.9),k=gain/pk;
+   o[i*4]=255*(1-Math.exp(-k*(A[i*3]*att+b*.36)));o[i*4+1]=255*(1-Math.exp(-k*(A[i*3+1]*att+b*.33)));o[i*4+2]=255*(1-Math.exp(-k*(A[i*3+2]*att+b*.27)));o[i*4+3]=255}
+  const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').putImageData(img,0,0);
+  sx.imageSmoothingEnabled=true;sx.imageSmoothingQuality='high';sx.globalCompositeOperation='lighter';sx.drawImage(c,0,0,W,H)};
+ layer(10,.5,3);layer(3,.75,2);
+ for(let k=0;k<pts.length;k+=3){const[x,y,c,w,isArm]=pts[k];sx.fillStyle=`rgba(${c.map(v=>v*255|0)},${(Math.random()*.3+.06)*w*(isArm?1:.45)})`;const s=Math.random()**3*1.2+.4;sx.fillRect(x,y,s,s)}
+ sx.globalCompositeOperation='source-over';sx.fillStyle='rgba(3,4,9,.28)';sx.fillRect(0,0,W,H)}
+let rt=0;paint();addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(paint,200)});
+/* your games */
+const GBASE=location.protocol==='file:'?'https://scramjet-app-e7t3.onrender.com/':'/';
+let gblob='';
+function playGame(name,src){stopGame();$('#ov').hidden=false;if(gblob&&src!==gblob){URL.revokeObjectURL(gblob);gblob=''}$('#gvt').textContent=name;$('#gframe').src=src;$('#gview').hidden=false;$('#gview').scrollIntoView({block:'start'});$('#gframe').focus()}
+function renderMy(list){$('#mygames').innerHTML=list.length?list.map((g,i)=>`<button class="gc" data-i="${i}">${g.image?`<img src="${esc(GBASE+'games/'+g.image)}" alt="">`:'<span class="ph"></span>'}<b>${esc(g.name)}</b></button>`).join(''):'<div class="empty" style="grid-column:1/-1">No games yet. Add them to the games folder on your server and list them in games.json.</div>';
+ $('#mygames').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const g=list[+b.dataset.i];playGame(g.name,GBASE+'games/'+g.path)}}
+fetch(GBASE+'games/games.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(l=>renderMy(Array.isArray(l)?l.filter(g=>g&&g.name&&g.path):[])).catch(()=>renderMy([]));
+$('#gfile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(gblob)URL.revokeObjectURL(gblob);gblob=URL.createObjectURL(f);playGame(f.name,gblob);e.target.value=''};
+document.querySelector('label[for=gfile]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#gfile').click()}};
+$('#gclose').onclick=()=>{$('#gview').hidden=true;$('#gframe').src='about:blank';if(gblob){URL.revokeObjectURL(gblob);gblob=''}};
+$('#gfull').onclick=()=>{try{const p=$('#gframe').requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+/* backup */
+const BK=['items','glinks','bms','best'];
+function bkCode(){const o={};for(const k of BK){const v=S.get(k,null);if(v!==null)o[k]=v}return 'DEN1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+let bkSure=false;
+$('#bkopen').onclick=()=>{$('#bkout').value=bkCode();$('#bkmsg').textContent='';$('#bkerr').textContent='';$('#bkin').value='';bkSure=false;$('#bkload').textContent='Restore';try{$('#bk').showModal()}catch(e){$('#bk').setAttribute('open','')}};
+$('#bkclose').onclick=()=>{try{$('#bk').close()}catch(e){$('#bk').removeAttribute('open')}};
+$('#bk').addEventListener('click',e=>{if(e.target===$('#bk'))$('#bkclose').click()});
+$('#bkout').onfocus=e=>e.target.select();
+$('#bkcopy').onclick=()=>{const t=$('#bkout');t.select();const ok=()=>$('#bkmsg').textContent='Copied.';try{navigator.clipboard.writeText(t.value).then(ok,()=>{document.execCommand('copy');ok()})}catch(e){try{document.execCommand('copy');ok()}catch(_){$('#bkmsg').textContent='Select the code and copy it.'}}};
+$('#bkin').oninput=()=>{bkSure=false;$('#bkload').textContent='Restore';$('#bkerr').textContent=''};
+$('#bkload').onclick=()=>{let o;try{const c=$('#bkin').value.trim().replace(/\s+/g,'');if(!c.startsWith('DEN1:'))throw 0;o=JSON.parse(decodeURIComponent(escape(atob(c.slice(5)))));if(!o||typeof o!=='object')throw 0}catch(e){$('#bkerr').textContent="That code doesn't look right. Copy the whole thing and try again.";return}
+ if(!bkSure){bkSure=true;$('#bkload').textContent='Yes, replace my data';$('#bkerr').textContent='Click again to confirm.';return}
+ if(Array.isArray(o.items)){items=o.items;S.set('items',items);isSample=false}
+ if(Array.isArray(o.glinks)){glinks=o.glinks;S.set('glinks',glinks)}
+ if(Array.isArray(o.bms)){bms=o.bms;S.set('bms',bms)}
+ if(o.best&&typeof o.best==='object'){for(const k of Object.keys(best))delete best[k];Object.assign(best,o.best);S.set('best',best)}
+ renderW();renderG();renderB();renderPick();idle();$('#bkclose').click();toast('Backup restored.')};
+renderW();renderPick();renderG();renderB();idle();
+show(location.hash.slice(1)||S.get('tab','watch'));
+}
+</script>
+</body></html>
